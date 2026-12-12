@@ -106,7 +106,7 @@ export async function GET(request) {
 
     return Response.json(result, {
       headers: {
-        "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600"
+        "Cache-Control": "private, no-store"
       }
     });
   }
