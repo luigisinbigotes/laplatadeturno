@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "./home-page.module.css";
 import dynamic from "next/dynamic";
 import { ensureRouteCached } from "@/lib/route-cache-client";
+import { sortPharmaciesByDistance } from "@/lib/farmacias";
 import SplashScreen from "@/components/splash-screen";
 import InstallPrompt from "@/components/install-prompt";
 
@@ -149,8 +150,8 @@ export default function HomePage() {
       return;
     }
 
-    const nearestTen = pharmacies.slice(0, 10);
-    nearestTen.forEach((pharmacy) => {
+    const nearestThree = pharmacies.slice(0, 3);
+    nearestThree.forEach((pharmacy) => {
       void ensureRouteCached(location, pharmacy);
     });
   }, [hasUsableLocation, location, pharmacies]);
@@ -164,20 +165,36 @@ export default function HomePage() {
         return;
       }
 
-      try {
-        const params = new URLSearchParams({
-          lat: String(location.latitude),
-          lng: String(location.longitude)
-        });
+      const lat = location.latitude.toFixed(3);
+      const lng = location.longitude.toFixed(3);
+      const storageKey = `deturno_revgeo_${lat}:${lng}`;
 
+      try {
+        const cachedLabel = sessionStorage.getItem(storageKey);
+        if (cachedLabel) {
+          if (!cancelled) {
+            setLocationLabelResolved(cachedLabel);
+          }
+          return;
+        }
+      } catch {}
+
+      try {
+        const params = new URLSearchParams({ lat, lng });
         const response = await fetch(`/api/reverse-geocode?${params.toString()}`);
         if (!response.ok) {
           throw new Error("reverse_geocode_failed");
         }
 
         const data = await response.json();
+        const label = data.label ?? "";
+        if (label) {
+          try {
+            sessionStorage.setItem(storageKey, label);
+          } catch {}
+        }
         if (!cancelled) {
-          setLocationLabelResolved(data.label ?? "");
+          setLocationLabelResolved(label);
         }
       } catch {
         if (!cancelled) {
@@ -209,20 +226,39 @@ export default function HomePage() {
     setError("");
 
     try {
-      const params = new URLSearchParams();
-      params.set("day", nextDayScope);
-      if (coords?.latitude && coords?.longitude) {
-        params.set("lat", String(coords.latitude));
-        params.set("lng", String(coords.longitude));
+      const storageKey = `deturno_turnos_${nextDayScope}`;
+      let data = null;
+
+      try {
+        const raw = sessionStorage.getItem(storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Date.now() - parsed.cachedAt < 5 * 60 * 1000) {
+            data = parsed.data;
+          }
+        }
+      } catch {}
+
+      if (!data) {
+        const params = new URLSearchParams({ day: nextDayScope });
+        const response = await fetch(`/api/farmacias?${params.toString()}`);
+        if (!response.ok) {
+          throw new Error("No se pudieron cargar las farmacias de turno.");
+        }
+
+        data = await response.json();
+        if (data.detailsLevel !== "unavailable") {
+          try {
+            sessionStorage.setItem(storageKey, JSON.stringify({ cachedAt: Date.now(), data }));
+          } catch {}
+        }
       }
 
-      const response = await fetch(`/api/farmacias?${params.toString()}`);
-      if (!response.ok) {
-        throw new Error("No se pudieron cargar las farmacias de turno.");
-      }
-
-      const data = await response.json();
-      const nextPharmacies = data.pharmacies ?? [];
+      const rawPharmacies = data.pharmacies ?? [];
+      const nextPharmacies =
+        nextDayScope === "today"
+          ? sortPharmaciesByDistance(rawPharmacies, coords?.latitude, coords?.longitude)
+          : rawPharmacies;
       setDayScope(data.dayScope ?? nextDayScope);
       setDetailsLevel(data.detailsLevel ?? "full");
       setPharmacies(nextPharmacies);
