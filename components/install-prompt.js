@@ -3,6 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import styles from "./install-prompt.module.css";
 
+const DISMISS_STORAGE_KEY = "deturno_install_dismissed_at";
+const DISMISS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
 export default function InstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [dismissed, setDismissed] = useState(false);
@@ -10,6 +13,17 @@ export default function InstallPrompt() {
   const [platform, setPlatform] = useState("other");
 
   useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+
+    try {
+      const dismissedAt = Number(localStorage.getItem(DISMISS_STORAGE_KEY));
+      if (Number.isFinite(dismissedAt) && Date.now() - dismissedAt < DISMISS_TTL_MS) {
+        setDismissed(true);
+      }
+    } catch {}
+
     const standalone =
       window.matchMedia?.("(display-mode: standalone)")?.matches ||
       window.navigator.standalone === true;
@@ -55,8 +69,15 @@ export default function InstallPrompt() {
       return true;
     }
 
-    return platform === "android" && Boolean(deferredPrompt);
+    return Boolean(deferredPrompt);
   }, [deferredPrompt, dismissed, isStandalone, platform]);
+
+  function dismissBanner() {
+    setDismissed(true);
+    try {
+      localStorage.setItem(DISMISS_STORAGE_KEY, String(Date.now()));
+    } catch {}
+  }
 
   async function installApp() {
     if (!deferredPrompt) {
@@ -66,7 +87,7 @@ export default function InstallPrompt() {
     deferredPrompt.prompt();
     await deferredPrompt.userChoice.catch(() => null);
     setDeferredPrompt(null);
-    setDismissed(true);
+    dismissBanner();
   }
 
   if (!shouldShow) {
@@ -89,12 +110,12 @@ export default function InstallPrompt() {
       </div>
 
       <div className={styles.actions}>
-        {platform === "android" ? (
+        {deferredPrompt ? (
           <button className={styles.primary} onClick={installApp} data-testid="install-prompt-install">
             Instalar
           </button>
         ) : null}
-        <button className={styles.secondary} onClick={() => setDismissed(true)} data-testid="install-prompt-close">
+        <button className={styles.secondary} onClick={dismissBanner} data-testid="install-prompt-close">
           Cerrar
         </button>
       </div>

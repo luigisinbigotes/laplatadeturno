@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "./home-page.module.css";
 import dynamic from "next/dynamic";
-import { ensureRouteCached } from "@/lib/route-cache-client";
 import { sortPharmaciesByDistance } from "@/lib/farmacias";
 import SplashScreen from "@/components/splash-screen";
 import InstallPrompt from "@/components/install-prompt";
@@ -146,17 +145,6 @@ export default function HomePage() {
   }, [pharmacies, selectedPharmacyKey]);
 
   useEffect(() => {
-    if (!hasUsableLocation || !location || pharmacies.length === 0) {
-      return;
-    }
-
-    const nearestThree = pharmacies.slice(0, 3);
-    nearestThree.forEach((pharmacy) => {
-      void ensureRouteCached(location, pharmacy);
-    });
-  }, [hasUsableLocation, location, pharmacies]);
-
-  useEffect(() => {
     let cancelled = false;
 
     async function resolveAddress() {
@@ -170,12 +158,15 @@ export default function HomePage() {
       const storageKey = `deturno_revgeo_${lat}:${lng}`;
 
       try {
-        const cachedLabel = sessionStorage.getItem(storageKey);
-        if (cachedLabel) {
-          if (!cancelled) {
-            setLocationLabelResolved(cachedLabel);
+        const raw = localStorage.getItem(storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.label && Date.now() - parsed.cachedAt < 7 * 24 * 60 * 60 * 1000) {
+            if (!cancelled) {
+              setLocationLabelResolved(parsed.label);
+            }
+            return;
           }
-          return;
         }
       } catch {}
 
@@ -190,7 +181,7 @@ export default function HomePage() {
         const label = data.label ?? "";
         if (label) {
           try {
-            sessionStorage.setItem(storageKey, label);
+            localStorage.setItem(storageKey, JSON.stringify({ cachedAt: Date.now(), label }));
           } catch {}
         }
         if (!cancelled) {
@@ -230,10 +221,10 @@ export default function HomePage() {
       let data = null;
 
       try {
-        const raw = sessionStorage.getItem(storageKey);
+        const raw = localStorage.getItem(storageKey);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && Date.now() - parsed.cachedAt < 5 * 60 * 1000) {
+          if (parsed && Date.now() - parsed.cachedAt < 30 * 60 * 1000) {
             data = parsed.data;
           }
         }
@@ -249,7 +240,7 @@ export default function HomePage() {
         data = await response.json();
         if (data.detailsLevel !== "unavailable") {
           try {
-            sessionStorage.setItem(storageKey, JSON.stringify({ cachedAt: Date.now(), data }));
+            localStorage.setItem(storageKey, JSON.stringify({ cachedAt: Date.now(), data }));
           } catch {}
         }
       }

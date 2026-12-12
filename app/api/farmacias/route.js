@@ -11,7 +11,7 @@ import {
 } from "@/lib/security";
 
 const pharmacyCache = new Map();
-const PHARMACY_CACHE_TTL_MS = 5 * 60 * 1000;
+const PHARMACY_CACHE_TTL_MS = 30 * 60 * 1000;
 
 export async function GET(request) {
   const rateLimited = applyRateLimit(request, "farmacias", 5000, 60 * 1000);
@@ -106,7 +106,7 @@ export async function GET(request) {
       ? "private, no-store"
       : latitude || longitude
         ? "private, max-age=120"
-        : "public, s-maxage=300, stale-while-revalidate=600";
+        : "public, s-maxage=3600, stale-while-revalidate=7200";
 
   return Response.json(
     {
