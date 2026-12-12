@@ -8,13 +8,15 @@ on:
         required: false
         default: false
         type: boolean
-  push:
-    branches:
-      - main
-  pull_request:
+  deployment_status:
 
 jobs:
   e2e:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'deployment_status' &&
+       github.event.deployment_status.state == 'success' &&
+       github.event.deployment_status.environment == 'Production')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
