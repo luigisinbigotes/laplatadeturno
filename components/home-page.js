@@ -463,13 +463,6 @@ export default function HomePage() {
                     Elegir en mapa
                   </button>
                 ) : null}
-                <button
-                  className={styles.secondaryButton}
-                  onClick={() => loadTurnos(location ?? undefined, dayScope === "today" ? "tomorrow" : "today")}
-                  data-testid="day-scope-button"
-                >
-                  {dayScope === "today" ? "Ver mañana" : "Volver a hoy"}
-                </button>
                 {activePharmacy ? (
                   <button
                     className={styles.whatsappButton}
