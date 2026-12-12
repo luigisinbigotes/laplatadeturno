@@ -72,8 +72,8 @@ export default function ManualLocationPicker({ initialLocation, onCancel, onConf
         <div className={styles.mapShell}>
           <MapContainer center={center} zoom={13} scrollWheelZoom className={styles.map}>
             <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+              url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
             <PickerMarker value={selectedLocation} onChange={setSelectedLocation} />
           </MapContainer>

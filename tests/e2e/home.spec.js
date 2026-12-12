@@ -101,10 +101,10 @@ test.describe("La Plata DeTurno", () => {
     const key = await selectedCard.getAttribute("data-pharmacy-key");
     const selected = await extractCard(selectedCard);
 
-    // Ensure it is in view and click (scrolled to center to avoid floating map and headers)
+    // Ensure it is in view and click the card title (avoids phone link stopPropagation and floating map)
     const targetLocator = page.locator(`article[data-pharmacy-key="${key}"]`);
     await targetLocator.evaluate(el => el.scrollIntoView({ block: "center" }));
-    await targetLocator.click({ force: true });
+    await targetLocator.getByTestId("pharmacy-card-name").click();
 
     await expect.poll(
       async () => {
@@ -173,7 +173,7 @@ test.describe("La Plata DeTurno", () => {
     const selected = await extractCard(targetCard);
 
     const beforeSelectionY = await page.evaluate(() => window.scrollY);
-    await targetCard.click({ force: true });
+    await targetCard.getByTestId("pharmacy-card-name").click();
 
     await expect
       .poll(async () => {
@@ -227,10 +227,10 @@ test.describe("La Plata DeTurno", () => {
 
     expect(phoneHref).toMatch(/^tel:\+/);
 
-    // Select the card first (scrolled to center to avoid floating map)
+    // Select the card first (scrolled to center to avoid floating map and phone link)
     const targetLocator = page.locator(`article[data-pharmacy-key="${key}"]`);
     await targetLocator.evaluate(el => el.scrollIntoView({ block: "center" }));
-    await targetLocator.click({ force: true });
+    await targetLocator.getByTestId("pharmacy-card-name").click();
     
     // Wait for selection to propagate
     await expect.poll(async () => (await extractBanner(page)).title, { timeout: 20000 }).toBe(selectedTitle);
@@ -252,7 +252,7 @@ test.describe("La Plata DeTurno", () => {
     
     const cards = pharmacyCards(page);
     await expect(cards.last()).toBeVisible();
-    await cards.last().click({ force: true });
+    await cards.last().getByTestId("pharmacy-card-name").click();
     
     // Wait enough for a potential smooth scroll to finish if it were to happen
     await page.waitForTimeout(1500);
