@@ -49,12 +49,14 @@ export async function GET(request) {
     );
   }
 
-  const cacheKey = `${latitude.toFixed(5)}:${longitude.toFixed(5)}`;
+  const cacheKey = `${latitude.toFixed(3)}:${longitude.toFixed(3)}`;
   const cached = getCachedValue(addressCache, cacheKey, ADDRESS_CACHE_TTL_MS);
   if (cached) {
     return Response.json(cached, {
       headers: {
-        "Cache-Control": "private, no-store"
+        "Cache-Control": cached.label
+          ? "public, s-maxage=1800, stale-while-revalidate=3600"
+          : "private, no-store"
       }
     });
   }
@@ -74,7 +76,7 @@ export async function GET(request) {
       cache: "no-store",
       signal: controller.signal,
       headers: {
-        "User-Agent": "DeTurnoBot/0.1 (+https://localhost)"
+        "User-Agent": "DeTurnoBot/0.1 (+https://laplatadeturno.vercel.app)"
       }
     });
 
@@ -96,7 +98,9 @@ export async function GET(request) {
 
     return Response.json(result, {
       headers: {
-        "Cache-Control": "private, no-store"
+        "Cache-Control": result.label
+          ? "public, s-maxage=1800, stale-while-revalidate=3600"
+          : "private, no-store"
       }
     });
   } catch {

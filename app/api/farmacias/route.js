@@ -101,6 +101,13 @@ export async function GET(request) {
     pharmacies = sortPharmaciesByDistance(pharmacies, latitude, longitude);
   }
 
+  const cacheControl =
+    detailsLevel === "unavailable"
+      ? "private, no-store"
+      : latitude || longitude
+        ? "private, max-age=120"
+        : "public, s-maxage=300, stale-while-revalidate=600";
+
   return Response.json(
     {
       city: "La Plata",
@@ -120,7 +127,7 @@ export async function GET(request) {
     },
     {
       headers: {
-        "Cache-Control": "private, no-store"
+        "Cache-Control": cacheControl
       }
     }
   );

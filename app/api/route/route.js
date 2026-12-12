@@ -38,12 +38,14 @@ export async function GET(request) {
     [fromLat, fromLng],
     [toLat, toLng]
   ];
-  const cacheKey = `${fromLat.toFixed(5)}:${fromLng.toFixed(5)}:${toLat.toFixed(5)}:${toLng.toFixed(5)}`;
+  const cacheKey = `${fromLat.toFixed(3)}:${fromLng.toFixed(3)}:${toLat.toFixed(5)}:${toLng.toFixed(5)}`;
   const cached = getCachedValue(routeCache, cacheKey, ROUTE_CACHE_TTL_MS);
   if (cached) {
     return Response.json(cached, {
       headers: {
-        "Cache-Control": "private, no-store"
+        "Cache-Control": cached.fallback
+          ? "private, no-store"
+          : "public, s-maxage=1800, stale-while-revalidate=3600"
       }
     });
   }
@@ -60,7 +62,7 @@ export async function GET(request) {
       cache: "no-store",
       signal: controller.signal,
       headers: {
-        "User-Agent": "DeTurnoBot/0.1 (+https://localhost)"
+        "User-Agent": "DeTurnoBot/0.1 (+https://laplatadeturno.vercel.app)"
       }
     });
 
@@ -89,7 +91,7 @@ export async function GET(request) {
 
     return Response.json(result, {
       headers: {
-        "Cache-Control": "private, no-store"
+        "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600"
       }
     });
   } catch {
@@ -104,7 +106,7 @@ export async function GET(request) {
 
     return Response.json(result, {
       headers: {
-        "Cache-Control": "private, no-store"
+        "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600"
       }
     });
   }
